@@ -81,7 +81,7 @@ with tab_rct:
             "rel_lift_pct", "p_raw", "p_holm", "ci_boot_lo", "ci_boot_hi",
             "significant_5pct",
         ]
-        st.dataframe(ate[cols], hide_index=True, use_container_width=True)
+        st.dataframe(ate[cols], hide_index=True, width="stretch")
         st.caption(
             "Welch t-tests with percentile-bootstrap 95% CIs; Holm correction "
             "across the 2 treatments × 3 outcomes family."
@@ -105,7 +105,7 @@ with tab_obs:
             "treated), so the RCT ATE remains the known ground truth."
         )
         st.subheader("Method comparison vs RCT truth")
-        st.dataframe(obs, hide_index=True, use_container_width=True)
+        st.dataframe(obs, hide_index=True, width="stretch")
         show_fig("fig_obs_methods.png")
         left, mid = st.columns(2)
         with left:
@@ -131,14 +131,14 @@ with tab_uplift:
             f"(P(better) = {comp['p_better']:.2f})."
         )
         st.subheader("Learner comparison")
-        st.dataframe(met, hide_index=True, use_container_width=True)
+        st.dataframe(met, hide_index=True, width="stretch")
         left, right = st.columns(2)
         with left:
             show_fig("fig_qini_curves.png")
         with right:
             show_fig("fig_uplift_deciles.png")
         st.subheader("Uplift by decile (out-of-fold)")
-        st.dataframe(dec, hide_index=True, use_container_width=True)
+        st.dataframe(dec, hide_index=True, width="stretch")
 
 # -------------------------------------------------------------- tab 4: policy
 with tab_policy:
@@ -182,9 +182,11 @@ with tab_policy:
         ax.set_xlabel("share of customers e-mailed (%)")
         ax.set_ylabel("expected profit ($)")
         ax.legend(loc="lower center")
-        st.pyplot(fig, use_container_width=True)
+        st.pyplot(fig, width="stretch")
         st.caption(
             "Blanket e-mailing can lose money while targeted e-mailing is "
-            "profitable, the entire value of uplift modelling is choosing "
-            "*who*, not just *whether*, to contact."
+            "profitable, because uplift modelling decides *who* gets the "
+            "e-mail as well as *whether* to send it. k* is picked on the same "
+            "customers it is scored on, so the profit at k* runs high: at the "
+            "default economics a split-half check puts it nearer $620 than $1,065."
         )

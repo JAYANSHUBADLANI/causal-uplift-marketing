@@ -7,10 +7,13 @@ treatment effects with from-scratch uplift meta-learners, ending in a
 profit-optimal targeting policy.
 
 On the real data, at $25 margin per incremental conversion and
-$0.10 per e-mail, **blanket e-mailing loses ≈ $949 while e-mailing the top
-35% ranked by predicted uplift makes ≈ +$1,065**, the identical campaign
-flips from value-destroying to value-creating purely by choosing *who* to
-contact.
+$0.10 per e-mail, **blanket e-mailing loses ≈ $949, while e-mailing the
+top third ranked by predicted uplift makes money**: ≈ +$620 when the
+targeting depth is chosen on one half of the customers and scored on the
+other (positive in 86% of 300 splits). The in-sample peak, top 35%, shows
++$1,065, but that number is picked and measured on the same customers, so
+it runs high. The same campaign goes from losing money to making it
+purely by choosing *who* to contact.
 
 ## Why uplift modelling
 
@@ -111,8 +114,9 @@ construction and the Part 1 ATE (+0.0452) remains the true value.
 | AIPW (doubly robust, cross-fit) | ATE | 0.0464 | [0.0350, 0.0579] | 0.0012 |
 
 The naive estimate overstates the effect by **68%**: the mistake a
-dashboard comparing e-mailed vs non-e-mailed customers would make. Every
-adjustment method recovers the truth to within ~0.1pp. IPW uses logistic
+dashboard comparing e-mailed vs non-e-mailed customers would make. The
+three ATE methods (regression, IPW, AIPW) land within ~0.1pp of the truth;
+matching is 1.0pp off, because it estimates a different quantity (below). IPW uses logistic
 propensities trimmed to [0.02, 0.98] with stabilised weights and a
 bootstrap that *re-fits the propensity model in every replicate*; AIPW is
 cross-fitted with influence-function SEs:
@@ -120,8 +124,8 @@ cross-fitted with influence-function SEs:
 $$\hat\psi_i = \hat m_1(X_i) - \hat m_0(X_i) + \frac{W_i(Y_i - \hat m_1(X_i))}{\hat e(X_i)} - \frac{(1-W_i)(Y_i - \hat m_0(X_i))}{1-\hat e(X_i)}, \qquad \widehat{\mathrm{ATE}} = \frac1n\sum_i \hat\psi_i$$
 
 \*Matching estimates the **ATT**: the effect among the (selected,
-engaged) treated, which Part 1's heterogeneity says is larger,
-an estimand difference, not an estimator failure. Diagnostics
+engaged) treated, which Part 1's heterogeneity says is larger.
+The gap comes from the estimand, and the estimator itself is working. Diagnostics
 (`reports/figures/` holds `fig_obs_overlap.png`, `fig_obs_love.png`,
 `fig_obs_weights.png` and `fig_obs_methods.png`): IPW weighting collapses
 the max |SMD| from 0.98 to 0.02; matching pairs 99.9% of treated within a
@@ -159,13 +163,14 @@ metrics on the untouched test split.
 | class-transformation | 3.9 | 40.8 | +0.0492 | +0.0416 | +0.0549 |
 
 Bootstrap on the test split (1,000 resamples): **Qini(S) − Qini(X) = +23.6
-[+9.4, +37.4]**, P(S better) = 1.00, a real difference, not noise. With
+[+9.4, +37.4]**, P(S better) = 1.00, so the gap is larger than resampling
+noise. With
 modest heterogeneity the S-learner's shrinkage toward a shared effect
 surface wins; the T-learner overfits arm-specific noise, and the
 class-transformation estimator pays its known variance penalty. The top
 out-of-fold decile shows **+8.5pp** observed uplift vs the +4.5pp average
-(`fig_uplift_deciles.png`), the model is finding persuadables, not just
-likely visitors.
+(`fig_uplift_deciles.png`), so the ranking picks out people the e-mail
+moves, beyond those likely to visit anyway.
 
 ## Part 4, targeting policy and profit
 
@@ -188,8 +193,26 @@ estimate that uses the model only for ranking. Defaults M = $25, c = $0.10
 
 Profit-vs-k curve with k* marked: `reports/figures/fig_policy_profit.png`.
 Bootstrap 95% CI at k*: [−$36, +$2,238], wide, because conversions are
-rare; read it as "directionally decisive, magnitude
-uncertain, rerun at scale".
+rare.
+
+The +$1,065 is optimistic. k* is the peak of a noisy curve, chosen on the
+same customers it is scored on (the curve reads $691 at 30% and $907 at
+40%), and the S-learner was picked on the test split before scoring the
+full cell. To check, `src/policy.py` picks k on a random half of the
+customers and measures profit on the other half, 300 times, scaled to the
+full cell:
+
+| out-of-sample check | value |
+|---|---|
+| median profit | **+$621** |
+| splits with profit > 0 | 86% |
+| 95% range | −$545 to +$1,477 |
+| chosen k | 4% to 74%, median 37% |
+
+So targeting beats blanket e-mailing in most splits, by roughly $1,500
+(−$949 to about +$620), but the best depth is unstable and the profit is
+about half the in-sample peak. A rerun on a larger campaign would be
+needed to pin it down.
 
 ## Streamlit app
 
@@ -209,6 +232,8 @@ scores, no retraining).
 git clone <this repo> && cd causal-uplift-marketing
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+# macOS only: LightGBM needs OpenMP
+brew install libomp
 
 python -m src.data_ingestion      # download + validate + feature frame
 python -m src.rct_analysis        # Part 1
@@ -219,8 +244,9 @@ streamlit run app.py
 ```
 
 Total runtime ≈ 1 minute on a laptop. Every table/figure in `reports/` is
-regenerated; notebooks in `notebooks/` are companions and are
-intentionally unexecuted.
+regenerated. The notebooks in `notebooks/` walk through the same steps
+and are saved with their outputs. `pytest` runs the unit tests in
+`tests/`.
 
 ## Repository structure
 
@@ -240,6 +266,7 @@ causal-uplift-marketing/
 │       ├── meta_learners.py            # S / T / X / CT, from scratch
 │       ├── qini.py                     # Qini machinery, from scratch
 │       └── run_uplift.py               # Part 3 runner
+├── tests/                              # unit tests (pytest)
 ├── reports/                            # committed results + figures
 ├── app.py                              # Streamlit dashboard
 └── requirements.txt

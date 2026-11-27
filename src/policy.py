@@ -115,6 +115,46 @@ def bootstrap_profit_ci(
     return float(lo), float(hi)
 
 
+def split_half_profit(
+    scores: pd.DataFrame,
+    margin: float,
+    cost: float,
+    n_reps: int = 300,
+) -> dict:
+    """Out-of-sample check on the k* choice.
+
+    k* above is picked as the peak of a curve measured on the same rows, so
+    the profit at k* is the best point of a noisy curve and runs high. Here
+    each repetition splits the customers in half at random, picks k on one
+    half and measures profit at that k on the other half, scaled back to
+    the full cell size.
+    """
+    rng = np.random.default_rng(config.SEED)
+    n = len(scores)
+    profits, ks = [], []
+    for _ in range(n_reps):
+        mask = rng.random(n) < 0.5
+        pick, held = scores[mask], scores[~mask]
+        c_pick = compute_profit_curve(pick, margin, cost).dropna(subset=["profit_topk"])
+        k = int(c_pick.loc[c_pick["profit_topk"].idxmax(), "k_pct"])
+        c_held = compute_profit_curve(held, margin, cost)
+        val = c_held.loc[c_held["k_pct"] == k, "profit_topk"].iloc[0]
+        if np.isfinite(val):
+            profits.append(val * n / len(held))
+            ks.append(k)
+    profits = np.array(profits)
+    lo, hi = np.percentile(profits, [2.5, 97.5])
+    return {
+        "n_reps": len(profits),
+        "median_profit": float(np.median(profits)),
+        "mean_profit": float(profits.mean()),
+        "share_positive": float((profits > 0).mean()),
+        "range_95": [float(lo), float(hi)],
+        "k_chosen_median": int(np.median(ks)),
+        "k_chosen_range": [int(min(ks)), int(max(ks))],
+    }
+
+
 def plot_curve(curve: pd.DataFrame, k_star: int, margin: float, cost: float) -> None:
     fig, ax = plt.subplots(figsize=(9, 5.2))
     ax.plot(curve["k_pct"], curve["profit_topk"], lw=2.2, color="#4C72B0",
@@ -158,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     blanket = float(valid["profit_topk"].iloc[-1])
     random_at_kstar = float(best["profit_random"])
     ci_lo, ci_hi = bootstrap_profit_ci(scores, k_star, args.margin, args.cost)
+    split = split_half_profit(scores, args.margin, args.cost)
     plot_curve(curve, k_star, args.margin, args.cost)
 
     policies = pd.DataFrame(
@@ -197,6 +238,15 @@ def main(argv: list[str] | None = None) -> int:
         f"**${best['profit_topk']:,.0f}** vs **${blanket:,.0f}** for blanket "
         f"e-mailing, `{(best['profit_topk'] / blanket - 1) * 100:+.0f}%` "
         f"profit while contacting `{k_star}%` of customers.\n",
+        "## Out-of-sample check on k*\n",
+        f"k* is the peak of a curve measured on the same customers, so "
+        f"${best['profit_topk']:,.0f} is optimistic. Picking k on a random "
+        f"half and measuring profit on the other half ({split['n_reps']} "
+        f"splits, scaled to the full cell): median **${split['median_profit']:,.0f}**, "
+        f"positive in {split['share_positive']:.0%} of splits, 95% range "
+        f"[${split['range_95'][0]:,.0f}, ${split['range_95'][1]:,.0f}]. "
+        f"The chosen k varies from {split['k_chosen_range'][0]}% to "
+        f"{split['k_chosen_range'][1]}% (median {split['k_chosen_median']}%).\n",
     ]
     (config.REPORTS / "policy_results.md").write_text("\n".join(md))
 
@@ -209,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         "profit_ci": [ci_lo, ci_hi],
         "profit_blanket": blanket,
         "profit_random_at_k_star": random_at_kstar,
+        "split_half": split,
         "policies": policies.to_dict(orient="records"),
     }
     (config.REPORTS / "policy_summary.json").write_text(json.dumps(summary, indent=2))
@@ -216,6 +267,9 @@ def main(argv: list[str] | None = None) -> int:
     print(policies.to_string(index=False))
     print(f"[policy] optimal k* = {k_star}%  profit=${best['profit_topk']:,.0f} "
           f"[{ci_lo:,.0f}, {ci_hi:,.0f}]  vs blanket ${blanket:,.0f}")
+    print(f"[policy] split-half: median ${split['median_profit']:,.0f}, "
+          f"positive {split['share_positive']:.0%}, "
+          f"95% range [{split['range_95'][0]:,.0f}, {split['range_95'][1]:,.0f}]")
     return 0
 
 

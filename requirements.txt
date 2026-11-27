@@ -7,3 +7,4 @@ lightgbm==4.6.0
 matplotlib==3.10.9
 seaborn==0.13.2
 streamlit==1.59.1
+pytest==8.4.2

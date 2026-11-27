@@ -10,6 +10,21 @@
   ],
   "profit_blanket": -948.7905419809274,
   "profit_random_at_k_star": -332.07668969332457,
+  "split_half": {
+    "n_reps": 300,
+    "median_profit": 620.794280471717,
+    "mean_profit": 550.0880665222104,
+    "share_positive": 0.8566666666666667,
+    "range_95": [
+      -545.0983028622154,
+      1476.9892790426659
+    ],
+    "k_chosen_median": 37,
+    "k_chosen_range": [
+      4,
+      74
+    ]
+  },
   "policies": [
     {
       "policy": "e-mail no one",
