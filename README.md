@@ -12,8 +12,7 @@ top third ranked by predicted uplift makes money**: ≈ +$620 when the
 targeting depth is chosen on one half of the customers and scored on the
 other (positive in 86% of 300 splits). The in-sample peak, top 35%, shows
 +$1,065, but that number is picked and measured on the same customers, so
-it runs high. The same campaign goes from losing money to making it
-purely by choosing *who* to contact.
+it runs high.
 
 ## Why uplift modelling
 
@@ -22,8 +21,8 @@ behaviour. Segmenting customers by their two potential outcomes:
 
 | | would act if e-mailed | would not act if e-mailed |
 |---|---|---|
-| **would act anyway** | Sure things, e-mail wasted | Do-not-disturbs, e-mail *destroys* value |
-| **would not act anyway** | **Persuadables, the only ROI** | Lost causes, e-mail wasted |
+| **would act anyway** | Sure things, e-mail wasted | Do-not-disturbs, e-mail backfires |
+| **would not act anyway** | **Persuadables, e-mail pays off** | Lost causes, e-mail wasted |
 
 Classic response models rank customers by P(buy), which is dominated by
 sure things. Uplift models rank by the *causal increment*
@@ -53,7 +52,7 @@ data.
    randomisation, estimate ATEs properly, correct for multiplicity, and
    expose the heterogeneity that motivates everything after.
 2. **Part 2, pretend we couldn't randomise** (`src/observational.py`):
-   manufacture confounding by biased subsampling, show the naive answer is
+   build a confounded sample by biased subsampling, show the naive answer is
    badly wrong, then recover the RCT truth with four observational
    methods. Because the truth is known, each method can be checked
    against it.
@@ -66,8 +65,8 @@ data.
 ## Part 1, RCT analysis
 
 Randomisation checks pass: SRM chi-square p = **0.904** (arm sizes
-21,306 / 21,307 / 21,387) and max covariate |SMD| = **0.014**: so
-difference in means identifies the ATE:
+21,306 / 21,307 / 21,387) and max covariate |SMD| = **0.014**, so
+a difference in means identifies the ATE:
 
 $$\widehat{\mathrm{ATE}} = \bar Y_{treat} - \bar Y_{control}$$
 
@@ -88,12 +87,12 @@ All six effects survive Holm. But the Women's-e-mail effect on `visit`
 already ranges from ~3.6pp to ~6.6pp across one-dimensional segments
 (`reports/figures/fig_rct_segments.png`), and one-dimensional cuts
 understate what a multivariate model can find (Part 3's top decile reaches
-+8.5pp). Averages hide who is actually persuadable. Hence Parts 3-4.
++8.5pp). Parts 3 and 4 model that variation per customer.
 
 ## Part 2, observational methods vs RCT ground truth
 
-Real campaign data is rarely randomised, marketers target their best
-customers. We recreate exactly that bias inside the Women's-e-mail +
+Real campaign data is rarely randomised, because marketers target their
+best customers. We recreate exactly that bias inside the Women's-e-mail +
 control cell: with standardised $z_h$ (log history) and $z_r$ (recency),
 each unit's *true* selection propensity is
 
@@ -125,7 +124,7 @@ $$\hat\psi_i = \hat m_1(X_i) - \hat m_0(X_i) + \frac{W_i(Y_i - \hat m_1(X_i))}{\
 
 \*Matching estimates the **ATT**: the effect among the (selected,
 engaged) treated, which Part 1's heterogeneity says is larger.
-The gap comes from the estimand, and the estimator itself is working. Diagnostics
+So the gap reflects a different estimand. Diagnostics
 (`reports/figures/` holds `fig_obs_overlap.png`, `fig_obs_love.png`,
 `fig_obs_weights.png` and `fig_obs_methods.png`): IPW weighting collapses
 the max |SMD| from 0.98 to 0.02; matching pairs 99.9% of treated within a
@@ -243,7 +242,7 @@ python -m src.policy              # Part 4  (needs Part 3's scores)
 streamlit run app.py
 ```
 
-Total runtime ≈ 1 minute on a laptop. Every table/figure in `reports/` is
+Every table/figure in `reports/` is
 regenerated. The notebooks in `notebooks/` walk through the same steps
 and are saved with their outputs. `pytest` runs the unit tests in
 `tests/`.
@@ -277,7 +276,7 @@ causal-uplift-marketing/
 This is a single two-week campaign snapshot: no long-term effects
 (fatigue, unsubscribes, cannibalisation) are observable, and external
 validity beyond this retailer is unknown. The profit parameters are
-assumptions, the app lets you sweep them. The uplift ranking
+assumptions, which the app lets you sweep. The uplift ranking
 optimises *visit* uplift while profit prices *conversions*; with ~310
 conversions in the cell, modelling conversion uplift directly was too
 noisy, so the ranking uses visits. Meta-learner uncertainty is
@@ -285,7 +284,7 @@ bootstrap-only (no honest/debiased CIs for individual τ̂(x)); the matching
 SE ignores control reuse and propensity estimation; the
 class-transformation learner requires ~50/50 assignment; and Part 2's
 validation shows the methods work *when ignorability holds by
-construction*, in real observational data, unobserved confounding
+construction*; in real observational data, unobserved confounding
 remains a risk that no method here can rule out.
 
 ## References

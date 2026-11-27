@@ -1,6 +1,6 @@
 # Part 2, observational methods vs RCT truth
 
-Confounding was manufactured by keeping treated units with probability `e*(x)` and controls with probability `1 - e*(x)`, where
+Confounding was introduced by keeping treated units with probability `e*(x)` and controls with probability `1 - e*(x)`, where
 
 ```
 e*(x) = clip(sigmoid(-0.20 + 0.90*z_log_history - 0.70*z_recency + 0.50*multichannel), 0.03, 0.97)

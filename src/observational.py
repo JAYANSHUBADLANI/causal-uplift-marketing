@@ -1,10 +1,10 @@
 """Part 2, observational causal inference, benchmarked against RCT truth.
 
 The Hillstrom data is a randomised experiment, so the ATE of the Women's
-e-mail on ``visit`` is *known* (Part 1). That makes it the perfect test bed
+e-mail on ``visit`` is *known* (Part 1). That makes it a useful benchmark
 for observational methods:
 
-1.  **Manufacture confounding.** Build an "observational" dataset by biased
+1.  **Confounded sample.** Build an "observational" dataset by biased
     subsampling of the Women's-e-mail + control arms. With
     ``z_h = standardised log(1 + history)`` and ``z_r = standardised
     recency``, define a true selection propensity
@@ -83,7 +83,7 @@ OUTCOME_MODEL_PARAMS = dict(
 
 # ------------------------------------------------------------- construction
 def true_selection_propensity(df: pd.DataFrame) -> np.ndarray:
-    """The *known* selection mechanism used to manufacture confounding."""
+    """The *known* selection mechanism used to build the confounded sample."""
     z_h = (df["log_history"] - df["log_history"].mean()) / df["log_history"].std()
     z_r = (df["recency"] - df["recency"].mean()) / df["recency"].std()
     score = -0.20 + 0.90 * z_h - 0.70 * z_r + 0.50 * df["ch_Multichannel"]
@@ -400,7 +400,7 @@ def main() -> int:
 
     md = [
         config.banner_md() + "# Part 2, observational methods vs RCT truth\n",
-        "Confounding was manufactured by keeping treated units with "
+        "Confounding was introduced by keeping treated units with "
         "probability `e*(x)` and controls with probability `1 - e*(x)`, where\n\n"
         "```\ne*(x) = clip(sigmoid(-0.20 + 0.90*z_log_history - 0.70*z_recency "
         "+ 0.50*multichannel), 0.03, 0.97)\n```\n",

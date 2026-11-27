@@ -100,7 +100,7 @@ with tab_obs:
         st.warning(MISSING)
     else:
         st.markdown(
-            "Confounding was **manufactured** by biased subsampling of the "
+            "Confounding was **introduced** by biased subsampling of the "
             "randomised data (engaged customers over-represented among the "
             "treated), so the RCT ATE remains the known ground truth."
         )

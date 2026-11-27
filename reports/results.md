@@ -8,7 +8,7 @@ real Hillstrom dataset (64,000 customers). Regenerate with the five
 ## Part 1, the randomised experiment
 
 Randomisation checks: SRM chi-square p = 0.904 (arm sizes 21,306 / 21,307 /
-21,387); max covariate |SMD| = 0.014. Clean.
+21,387); max covariate |SMD| = 0.014, so the randomisation holds.
 
 | treatment | outcome | control mean | treated mean | ATE | 95% CI (bootstrap) | p (Holm) |
 |---|---|---|---|---|---|---|
@@ -39,11 +39,11 @@ ATE, known from Part 1 to be **+0.0452 [0.0390, 0.0516]**.
 | 1:1 NN matching | ATT | 0.0554 | [0.0459, 0.0649] | 0.0101* |
 | AIPW (doubly robust, cross-fit) | ATE | 0.0464 | [0.0350, 0.0579] | 0.0012 |
 
-The naive estimate overstates the true effect by 68%; every adjustment
-method recovers it to within ~0.1pp. *Matching estimates the ATT, the
+The naive estimate overstates the true effect by 68%; regression, IPW and
+AIPW recover it to within ~0.1pp. *Matching estimates the ATT, the
 effect among the (selected, engaged) treated, which is larger
-under the Part 1 heterogeneity, so its gap is an estimand difference, not
-an estimator failure. Balance: max |SMD| 0.98 unadjusted → 0.02 after IPW
+under the Part 1 heterogeneity, so its gap reflects the different
+estimand. Balance: max |SMD| 0.98 unadjusted → 0.02 after IPW
 weighting (0.04 matched), see `figures/fig_obs_love.png`.
 
 ## Part 3, uplift meta-learners (womens vs control, outcome: visit)
@@ -71,5 +71,10 @@ observed uplift vs the +4.5pp average (`figures/fig_uplift_deciles.png`).
 | random 35% | 14,943 | −$332 |
 | top 35% by predicted uplift (k*) | 14,943 | **+$1,065** |
 
-Profit at k* bootstrap 95% CI: [−$36, +$2,238] (conversions are rare). The same campaign flips from value-destroying to
-value-creating purely through *who* is contacted, which is what uplift modelling is for. Sweep margin/cost live in the Streamlit app.
+Profit at k* bootstrap 95% CI: [−$36, +$2,238] (conversions are rare).
+
+k* is picked and scored on the same customers, so +$1,065 runs high. Picking k
+on a random half and scoring the other half (300 splits, scaled to the full
+cell) gives a median of **+$621**, positive in 86% of splits, 95% range
+[−$545, +$1,477]; the chosen k ranges from 4% to 74% (median 37%). Margin and
+cost can be changed live in the Streamlit app.
